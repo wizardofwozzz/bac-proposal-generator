@@ -16,10 +16,21 @@ This skill transforms markdown content into beautifully styled HTML slide presen
 - ✅ **Metadata Handling**: Frontmatter extraction for presentation properties
 - ✅ **Slide Footers**: Company name and slide numbers on content slides
 - ✅ **Simple Output**: Generates clean HTML ready for browser-based PDF export
-- ✅ **No Dependencies**: Pure Node.js implementation, no npm packages required
+- ✅ **Minimal Dependencies**: Lightweight marked.js for robust parsing (~1.5MB total)
 - ✅ **Consistent Output**: Script-based conversion ensures uniformity across presentations
 
 ## Quick Start
+
+### 0. Install Dependencies (First Time Only)
+
+The BAC Presentation Generator uses `marked.js` for robust markdown parsing.
+
+```bash
+cd .claude/skills/bac-presentation-generator/scripts
+npm install
+```
+
+This installs the required dependencies (~1.5MB including marked.js). Only needed once.
 
 ### 1. Prepare Your Markdown
 
@@ -84,10 +95,10 @@ See **INSTALLATION.md** for detailed browser-specific PDF creation instructions.
 
 ## Why Manual PDF Generation?
 
-Version 1.0 uses manual PDF generation to:
+Version 2.0 uses manual PDF generation to:
 - ✅ Eliminate heavy dependencies (Puppeteer, Chromium)
-- ✅ Keep package size minimal (<1MB)
-- ✅ Simplify installation (no npm install needed)
+- ✅ Keep package size minimal (~1.5MB with marked.js)
+- ✅ Simplify installation (one-time npm install)
 - ✅ Give users full control over PDF settings
 - ✅ Work seamlessly as a Claude.ai skill
 
@@ -326,21 +337,17 @@ Replace the logo file in `assets/HOR_Fullcolour_Positive_RGB.png` with your pref
 ## Requirements
 
 - **Node.js**: Version 14.0.0 or higher
-- **No dependencies**: Pure Node.js implementation
+- **npm**: Included with Node.js (for installing marked.js)
 - **Browser**: Chrome, Safari, Firefox, or Edge for PDF export
 
 ## Examples
 
-The `examples/` directory contains a complete reference implementation:
+The `examples/` directory contains a complete reference presentation:
 
-- **sample-presentation.md** - Example markdown input demonstrating:
-  - Metadata frontmatter
-  - All three slide types (title, section, content)
-  - Multiple content elements (lists, tables, headings)
-  - Proper slide delimiter usage
+- **sample-presentation.md** - Example markdown demonstrating all slide types and features
+- **sample-presentation-output.html** - Generated HTML output (v2.0 with marked.js)
 
-- **sample-presentation-output.html** - Generated HTML output
-- **sample-presentation-output.pdf** - Reference PDF export (production-ready quality)
+**Note**: PDF files are not included in the repository. Generate PDFs manually via browser print (Cmd+P/Ctrl+P → Save as PDF) with "Background graphics" enabled.
 
 The sample presentation showcases:
 - 19 slides with mixed content
@@ -381,9 +388,20 @@ See **reference/CONTENT_DENSITY_GUIDELINES.md** for comprehensive rules, example
 
 ## Version
 
-**Version**: 1.3.4
-**Release Date**: 2025-10-25
+**Version**: 2.0.0
+**Release Date**: 2025-10-28
 **Compatibility**: Node.js 14+
+
+### What's New in 2.0.0
+
+- ✅ **Marked.js integration**: Battle-tested markdown parser for reliability
+- ✅ **Fixed definition lists**: Proper handling of complex formatting in definition lists
+- ✅ **Fixed nested lists**: Numbered lists with nested bullets now work correctly
+- ✅ **Fixed bold text**: Orphaned `<strong>` tags eliminated across all slide types
+- ✅ **Architecture upgrade**: AST-based parsing replaces regex approach
+- ✅ **One-time setup**: Simple `npm install` in scripts directory
+
+**BREAKING CHANGE**: Requires `npm install` before first use. See Quick Start Step 0 above.
 
 ### What's New in 1.3.4
 

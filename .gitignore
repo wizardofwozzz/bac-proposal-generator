@@ -1,0 +1,18 @@
+# Node modules
+node_modules/
+package-lock.json
+
+# Test outputs
+*-test.html
+*-v2.html
+*-v2-test.html
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo

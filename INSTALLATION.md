@@ -4,19 +4,55 @@ Complete setup instructions for the BAC Presentation Generator skill.
 
 ## Prerequisites
 
-- **Node.js**: Version 14.0.0 or higher
-- **Modern web browser**: Chrome, Safari, Firefox, or Edge
-
-Check your Node.js version:
-```bash
-node --version
-```
-
-If you don't have Node.js installed, download it from https://nodejs.org/
+- Node.js 14.0.0 or higher
+- npm (included with Node.js)
 
 ## Installation Steps
 
-### Option 1: Clone from GitHub
+### Step 1: Install Node.js Dependencies
+
+The BAC Presentation Generator requires the `marked` library for robust markdown parsing.
+
+```bash
+cd .claude/skills/bac-presentation-generator/scripts
+npm install
+```
+
+This will install:
+- `marked` (v12.0.0) - Markdown parser (~50KB)
+- Dependencies: ~1.5MB total
+
+**Why marked.js?**
+Version 2.0 replaces custom regex-based parsing with the industry-standard marked.js parser to properly handle complex nested structures, definition lists, and edge cases in slide content.
+
+**First time only**: You only need to run `npm install` once. The node_modules directory will persist.
+
+### Step 2: Verify Installation
+
+Test that the conversion script works:
+
+```bash
+node convert_md_to_html.js --help
+```
+
+You should see usage instructions without errors.
+
+### Step 3: Run Your First Conversion
+
+Try converting the sample presentation:
+
+```bash
+node convert_md_to_html.js ../examples/sample-presentation.md test-output.html
+```
+
+If successful, you should see:
+```
+✓ Conversion completed successfully!
+```
+
+## Alternative Installation Methods
+
+### Option A: Clone from GitHub
 
 ```bash
 # Navigate to your Claude skills directory
@@ -25,11 +61,12 @@ cd ~/.claude/skills
 # Clone the repository
 git clone https://github.com/[your-org]/bac-presentation-generator.git
 
-# Navigate to the skill directory
-cd bac-presentation-generator
+# Navigate to scripts directory and install dependencies
+cd bac-presentation-generator/scripts
+npm install
 ```
 
-### Option 2: Manual Installation
+### Option B: Manual Installation
 
 1. Download the skill package
 2. Extract to your Claude skills directory:
@@ -40,20 +77,11 @@ cd bac-presentation-generator
    # Extract the package
    unzip bac-presentation-generator.zip -d ~/.claude/skills/bac-presentation-generator
    ```
-
-## Verification
-
-Test the installation:
-
-```bash
-cd ~/.claude/skills/bac-presentation-generator/scripts
-node convert_md_to_html.js ../examples/sample-presentation.md test-output.html
-```
-
-If successful, you should see:
-```
-✓ Conversion completed successfully!
-```
+3. Install dependencies:
+   ```bash
+   cd ~/.claude/skills/bac-presentation-generator/scripts
+   npm install
+   ```
 
 ## Usage
 
@@ -113,8 +141,8 @@ The BAC Presentation Generator creates HTML slides that can be exported to PDF u
 
 ### Why Manual PDF Generation?
 
-- **No dependencies**: Eliminates the need for Puppeteer and Chromium (~300MB)
-- **Smaller package size**: Skill is <1MB instead of 77MB
+- **Minimal dependencies**: Only marked.js (~1.5MB) instead of Puppeteer and Chromium (~300MB)
+- **Smaller package size**: Skill is ~1.5MB instead of 77MB
 - **User control**: Full control over PDF settings and quality
 - **Compatibility**: Works with any modern browser
 
@@ -328,9 +356,13 @@ To update to the latest version:
 ```bash
 cd ~/.claude/skills/bac-presentation-generator
 git pull origin main
+
+# If package.json changed, reinstall dependencies
+cd scripts
+npm install
 ```
 
-Or download the latest release and replace the files.
+Or download the latest release, replace the files, and run `npm install` in the scripts directory.
 
 ## Uninstallation
 

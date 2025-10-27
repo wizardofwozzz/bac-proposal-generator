@@ -11,6 +11,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { marked } = require('marked');
 
 // Check for required arguments
 if (process.argv.length < 4) {
@@ -29,159 +30,60 @@ if (!fs.existsSync(inputFile)) {
 }
 
 /**
- * Improved markdown to HTML converter
- * Adapted from document generator for inline content within slides
+ * Preprocess markdown before marked.js parsing
+ * Handles BAC-specific patterns that need special treatment
  */
-function convertMarkdownToHTML(markdown) {
-    let html = markdown;
-
-    // PHASE 1: Block-level elements
-
-    // Convert headers (must be done first)
-    html = html.replace(/^######\s+(.+)$/gm, '<h6>$1</h6>');
-    html = html.replace(/^#####\s+(.+)$/gm, '<h5>$1</h5>');
-    html = html.replace(/^####\s+(.+)$/gm, '<h4>$1</h4>');
-    html = html.replace(/^###\s+(.+)$/gm, '<h3>$1</h3>');
-    html = html.replace(/^##\s+(.+)$/gm, '<h2>$1</h2>');
-    html = html.replace(/^#\s+(.+)$/gm, '<h1>$1</h1>');
-
-    // Convert horizontal rules
-    html = html.replace(/^---\s*$/gm, '<hr>');
-    html = html.replace(/^\*\*\*\s*$/gm, '<hr>');
-
-    // Convert code blocks
-    html = html.replace(/```(\w+)?\n([\s\S]*?)```/g, (match, lang, code) => {
-        return `<pre><code class="language-${lang || 'plaintext'}">${escapeHtml(code)}</code></pre>`;
+function preprocessMarkdown(markdown) {
+    // Mark definition lists: **Term:** definition (NOT if followed by list marker)
+    markdown = markdown.replace(/^\*\*([^*\n]+):\*\*\s+(?![-*+]\s)(.+)$/gm, (match, term, def) => {
+        return `<!-- DL_ITEM|${term}|${def} -->`;
     });
 
-    // Convert tables (basic GFM table support)
-    html = html.replace(/^\|(.+)\|$/gm, (match, content) => {
-        const cells = content.split('|').map(c => c.trim()).filter(c => c);
-        const cellTags = cells.map(c => {
-            // Check if this is a separator row
-            if (c.match(/^:?-+:?$/)) {
-                return null;
-            }
-            return `<td>${c}</td>`;
-        });
-
-        if (cellTags.every(c => c === null)) {
-            return ''; // Skip separator rows
+    // Mark diagram blocks
+    markdown = markdown.replace(/^```(diagram|ascii|plaintext)\n([\s\S]*?)```$/gm, (match, lang, content) => {
+        if (lang === 'diagram' || lang === 'ascii') {
+            return `<!-- DIAGRAM_START -->\n\`\`\`\n${content}\`\`\`\n<!-- DIAGRAM_END -->`;
         }
-
-        return '<tr>' + cellTags.join('') + '</tr>';
+        return match;
     });
 
-    // Wrap table rows in table tags
-    html = html.replace(/(<tr>.*?<\/tr>\s*)+/gs, (match) => {
-        const rows = match.match(/<tr>.*?<\/tr>/gs);
-        if (!rows || rows.length === 0) return match;
+    return markdown;
+}
 
-        const headerRow = rows[0].replace(/<td>/g, '<th>').replace(/<\/td>/g, '</th>');
-        const bodyRows = rows.slice(1).join('\n');
+/**
+ * Postprocess HTML after marked.js conversion
+ * Handles BAC-specific patterns and cleanup
+ */
+function postprocessHTML(html) {
+    // Convert definition list markers
+    html = html.replace(/<!-- DL_ITEM\|([^|]+)\|([^>]+) -->/g, '<dl class="definition-list"><dt>$1</dt><dd>$2</dd></dl>');
 
-        return `<table>\n<thead>\n${headerRow}\n</thead>\n<tbody>\n${bodyRows}\n</tbody>\n</table>`;
-    });
+    // Merge consecutive definition lists
+    html = html.replace(/<\/dl>\s*<dl class="definition-list">/g, '');
 
-    // Convert blockquotes
-    html = html.replace(/^>\s+(.+)$/gm, (match, content) => {
-        return `<blockquote-line>${content}</blockquote-line>`;
-    });
-    html = html.replace(/(<blockquote-line>.*?<\/blockquote-line>\s*)+/gs, (match) => {
-        const content = match.replace(/<\/?blockquote-line>/g, ' ').trim();
-        return `<blockquote>${content}</blockquote>`;
-    });
+    // Wrap diagram code blocks
+    html = html.replace(/<!-- DIAGRAM_START -->\s*<pre><code>([\s\S]*?)<\/code><\/pre>\s*<!-- DIAGRAM_END -->/g, '<div class="diagram"><pre>$1</pre></div>');
 
-    // Convert unordered lists
-    html = html.replace(/^\s*[-*+]\s+(.+)$/gm, '<li>$1</li>');
-    html = html.replace(/(<li>.*?<\/li>\s*)+/gs, '<ul>$&</ul>');
+    // Auto-link emails
+    html = html.replace(/(?<!href="|>)([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})(?![^<]*<\/a>)/g, '<a href="mailto:$1">$1</a>');
 
-    // Convert ordered lists
-    html = html.replace(/^\s*\d+\.\s+(.+)$/gm, (match, content) => {
-        if (match.includes('<li>')) return match;
-        return `<li-num>${content}</li-num>`;
-    });
-    html = html.replace(/(<li-num>.*?<\/li-num>\s*)+/gs, (match) => {
-        const items = match.replace(/<li-num>/g, '<li>').replace(/<\/li-num>/g, '</li>');
-        return `<ol>${items}</ol>`;
-    });
-
-    // PHASE 2: Inline elements
-
-    // Convert inline code (before bold/italic to avoid conflicts)
-    html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
-
-    // Convert bold
-    html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-    html = html.replace(/__(.+?)__/g, '<strong>$1</strong>');
-
-    // Convert italic (after bold to handle nested formatting)
-    html = html.replace(/\*([^*]+)\*/g, '<em>$1</em>');
-    html = html.replace(/_([^_]+)_/g, '<em>$1</em>');
-
-    // Convert links
-    html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>');
-
-    // Auto-linkify email addresses
-    html = html.replace(/([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/g, (match) => {
-        return `<a href="mailto:${match}">${match}</a>`;
-    });
-
-    // Auto-linkify phone numbers (Australian format)
-    html = html.replace(/(\+61\s?\d{1}\s?\d{4}\s?\d{4})/g, (match) => {
+    // Auto-link Australian phone numbers
+    html = html.replace(/(?<!href="|>)(\+61\s?\d{1}\s?\d{4}\s?\d{4})(?![^<]*<\/a>)/g, (match) => {
         const cleanNumber = match.replace(/\s/g, '');
         return `<a href="tel:${cleanNumber}">${match}</a>`;
     });
 
-    // PHASE 3: Paragraph wrapping
-    const lines = html.split('\n');
-    const processedLines = lines.map(line => {
-        const trimmed = line.trim();
+    return html;
+}
 
-        // Skip empty lines
-        if (!trimmed) return '';
-
-        // Check if line is already wrapped in block-level HTML tags
-        if (trimmed.match(/^<(h[1-6]|li|tr|td|th|blockquote|pre|code|table|thead|tbody|ul|ol|hr|div|section)/)) {
-            return line;
-        }
-
-        // Check if line ends a block-level tag
-        if (trimmed.match(/<\/(h[1-6]|li|tr|td|th|blockquote|pre|code|table|thead|tbody|ul|ol|div|section)>$/)) {
-            return line;
-        }
-
-        // Check if line is just a closing tag
-        if (trimmed.match(/^<\//)) {
-            return line;
-        }
-
-        // Check if line is a self-closing tag
-        if (trimmed === '<hr>') {
-            return line;
-        }
-
-        // Otherwise, wrap in paragraph
-        return `<p>${line}</p>`;
-    });
-
-    html = processedLines.join('\n');
-
-    // PHASE 4: Cleanup
-
-    // Remove empty paragraphs
-    html = html.replace(/<p>\s*<\/p>/g, '');
-
-    // Fix double-wrapped links
-    html = html.replace(/<p>(<a href="mailto:[^"]+">.*?<\/a>)<\/p>/g, '$1');
-    html = html.replace(/<p>(<a href="tel:[^"]+">.*?<\/a>)<\/p>/g, '$1');
-
-    // Clean up multiple blank lines
-    html = html.replace(/\n{3,}/g, '\n\n');
-
-    // Remove paragraph tags from within list items
-    html = html.replace(/<li><p>(.*?)<\/p><\/li>/gs, '<li>$1</li>');
-
+/**
+ * Convert markdown to HTML using marked.js
+ * Applies preprocessing and postprocessing for BAC-specific patterns
+ */
+function convertMarkdownToHTML(markdown) {
+    let processed = preprocessMarkdown(markdown);
+    let html = marked.parse(processed);
+    html = postprocessHTML(html);
     return html;
 }
 

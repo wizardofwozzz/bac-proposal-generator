@@ -2,6 +2,106 @@
 
 All notable changes to the BAC Presentation Generator skill.
 
+## [2.0.0] - 2025-10-28
+
+### Major Changes
+
+**BREAKING CHANGES**:
+- **Requires npm install** - Added `marked.js` dependency for robust markdown parsing
+- Package now includes `node_modules` directory when installed
+- First-time setup requires running `npm install` in scripts directory
+
+**Why This Change?**:
+- Fixes critical rendering issues with complex nested markdown structures in slides
+- Properly handles definition lists, nested lists, and complex formatting
+- Eliminates structural HTML errors (orphaned tags, broken list numbering)
+- Uses battle-tested markdown parser instead of custom regex approach
+- Improves reliability for presentations with complex slide content
+
+### Fixed
+
+**Critical Rendering Issues**:
+- **Definition lists in slides** no longer break when containing links, emails, or inline formatting
+- **Numbered lists with nested bullets** in slides now maintain proper hierarchical structure
+- **Bold text in complex structures** now properly rendered throughout all slide types
+- Nested list structures (3+ levels deep) in content slides now work correctly
+- Complex tables in slides with inline formatting render properly
+- Multi-line paragraphs in slides no longer split into separate `<p>` tags
+- Orphaned `<strong>` tags eliminated across all slide types
+
+### Added
+
+**Dependencies**:
+- `marked` (v12.0.0) - Industry-standard markdown parser
+
+**New Features**:
+- Custom preprocessing layer for definition lists and diagram blocks
+- Postprocessing layer for auto-linking emails and phone numbers
+- Improved handling of edge cases in slide content (malformed markdown, mixed nesting)
+- Per-slide markdown processing with marked.js
+
+### Changed
+
+**Architecture**:
+- Replaced custom regex-based parser with `marked.js`
+- Markdown conversion now uses AST-based parsing (more reliable)
+- Definition lists handled via preprocessing/postprocessing
+- Diagram blocks use HTML comment markers for special handling
+- Each slide's content processed independently through marked.js
+
+**Package**:
+- Package size: ~50KB + marked.js (~50KB) = ~100KB base
+- With node_modules: ~1.5MB (includes marked and dependencies)
+- Still well under Claude.ai skill 30MB upload limit
+
+### Technical Details
+
+**Markdown Processing Pipeline** (per slide):
+1. Slide splitting by `---` delimiter (unchanged)
+2. Slide type detection (title/section/content/closing) (unchanged)
+3. Per-slide markdown preprocessing for BAC-specific patterns
+4. Marked.js conversion (main markdown-to-HTML)
+5. Per-slide postprocessing (auto-linking, definition list finalization)
+6. Slide HTML generation with appropriate template (unchanged)
+
+**Compatibility**:
+- Node.js 14.0.0 or higher (unchanged)
+- All existing markdown presentations remain compatible
+- Output HTML may have slight structural differences (more correct)
+- Visual appearance unchanged (same CSS templates for all slide types)
+
+**Migration Guide (v1.3.4 → v2.0.0)**:
+
+1. **Navigate to scripts directory**:
+   ```bash
+   cd .claude/skills/bac-presentation-generator/scripts
+   ```
+
+2. **Install dependencies** (first time only):
+   ```bash
+   npm install
+   ```
+
+3. **Verify installation**:
+   ```bash
+   node convert_md_to_html.js --help
+   ```
+
+4. **Use as normal**:
+   ```bash
+   node convert_md_to_html.js input.md output.html
+   ```
+
+**Benefits of Upgrading**:
+- ✅ Fixes all known rendering issues with complex slide content
+- ✅ Proper nested list support in slides (unlimited depth)
+- ✅ Reliable definition list handling
+- ✅ Better edge case handling
+- ✅ Future-proof architecture (marked.js actively maintained)
+- ✅ One-time npm install (simple setup)
+
+---
+
 ## [1.3.4] - 2025-10-25
 
 ### Fixed

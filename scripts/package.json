@@ -1,7 +1,7 @@
 {
   "name": "bac-presentation-generator",
-  "version": "1.3.4",
-  "description": "Converts markdown files to BAC-branded HTML presentations",
+  "version": "2.0.0",
+  "description": "Converts markdown files to BAC-branded HTML presentations with robust parsing",
   "main": "convert_md_to_html.js",
   "scripts": {
     "convert": "node convert_md_to_html.js"
@@ -19,5 +19,8 @@
   "license": "ISC",
   "engines": {
     "node": ">=14.0.0"
+  },
+  "dependencies": {
+    "marked": "^12.0.0"
   }
 }
